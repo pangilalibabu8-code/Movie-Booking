@@ -1,0 +1,148 @@
+{
+  "info": {
+    "_postman_id": "8c42a9e5-8f6c-4d41-8d9f-movie-ticket-booking",
+    "name": "Movie Ticket Booking API",
+    "description": "Phase 7 collection for all 17 Movie Ticket Booking REST APIs. Set adminEmail/adminPassword and create an admin account manually before running admin requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "userEmail", "value": "phase7-user@example.com" },
+    { "key": "userPassword", "value": "UserPassword123" },
+    { "key": "adminEmail", "value": "phase4-admin@example.com" },
+    { "key": "adminPassword", "value": "AdminPassword123" },
+    { "key": "userToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "movieId", "value": "" },
+    { "key": "bookingId", "value": "" },
+    { "key": "otherBookingId", "value": "" },
+    { "key": "invalidId", "value": "not-a-valid-id" }
+  ],
+  "item": [
+    {
+      "name": "01 Authentication",
+      "item": [
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Phase 7 User\",\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\",\n  \"role\": \"admin\"\n}" },
+            "url": "{{baseUrl}}/api/auth/register"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 201', () => pm.response.to.have.status(201));", "const json = pm.response.json();", "pm.test('Registration forces user role', () => pm.expect(json.user.role).to.eql('user'));", "pm.collectionVariables.set('userToken', json.token);"] } }]
+        },
+        {
+          "name": "Login User",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}" },
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));", "const json = pm.response.json();", "pm.collectionVariables.set('userToken', json.token);"] } }]
+        },
+        {
+          "name": "Login Admin",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}" },
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));", "const json = pm.response.json();", "pm.collectionVariables.set('adminToken', json.token);"] } }]
+        },
+        {
+          "name": "Get Current User",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }], "url": "{{baseUrl}}/api/auth/me" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));", "pm.test('Password is not exposed', () => pm.expect(pm.response.text()).not.to.include('password'));" ] } }]
+        },
+        {
+          "name": "List Users (Admin)",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/api/auth/users" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));", "pm.test('Passwords are not exposed', () => pm.expect(pm.response.text()).not.to.include('password'));" ] } }]
+        }
+      ]
+    },
+    {
+      "name": "02 Movies",
+      "item": [
+        {
+          "name": "Create Movie (Admin)",
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Postman Test Movie\",\n  \"description\": \"Movie created for API testing\",\n  \"genre\": \"Drama\",\n  \"language\": \"English\",\n  \"duration\": 120,\n  \"releaseDate\": \"2026-10-01\",\n  \"poster\": \"https://example.com/poster.jpg\",\n  \"status\": \"now_showing\"\n}" }, "url": "{{baseUrl}}/api/movies" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 201', () => pm.response.to.have.status(201));", "pm.collectionVariables.set('movieId', pm.response.json()._id);"] } }]
+        },
+        {
+          "name": "List Movies (Public)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/movies" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));", "pm.test('Response is an array', () => pm.expect(pm.response.json()).to.be.an('array'));" ] } }]
+        },
+        {
+          "name": "Get Movie By ID (Public)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/movies/{{movieId}}" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));" ] } }]
+        },
+        {
+          "name": "Search Movies (Public)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/movies/search?q=Postman" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));", "pm.test('Response is an array', () => pm.expect(pm.response.json()).to.be.an('array'));" ] } }]
+        },
+        {
+          "name": "Update Movie (Admin)",
+          "request": { "method": "PUT", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"status\": \"ended\",\n  \"duration\": 125\n}" }, "url": "{{baseUrl}}/api/movies/{{movieId}}" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));" ] } }]
+        }
+      ]
+    },
+    {
+      "name": "03 Bookings",
+      "item": [
+        {
+          "name": "Create Booking (User)",
+          "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"movie\": \"{{movieId}}\",\n  \"show\": \"7:30 PM\",\n  \"seats\": [\"A1\", \"A2\"],\n  \"totalAmount\": 400\n}" }, "url": "{{baseUrl}}/api/bookings" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 201', () => pm.response.to.have.status(201));", "pm.collectionVariables.set('bookingId', pm.response.json()._id);"] } }]
+        },
+        {
+          "name": "List Own Bookings",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }], "url": "{{baseUrl}}/api/bookings" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));" ] } }]
+        },
+        {
+          "name": "Get Own Booking",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }], "url": "{{baseUrl}}/api/bookings/{{bookingId}}" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));" ] } }]
+        },
+        {
+          "name": "Update Own Booking",
+          "request": { "method": "PUT", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"seats\": [\"B1\", \"B2\"],\n  \"totalAmount\": 400\n}" }, "url": "{{baseUrl}}/api/bookings/{{bookingId}}" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));" ] } }]
+        },
+        {
+          "name": "Cancel Own Booking",
+          "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }], "url": "{{baseUrl}}/api/bookings/{{bookingId}}" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));", "pm.test('Booking is cancelled', () => pm.expect(pm.response.json().booking.status).to.eql('cancelled'));" ] } }]
+        }
+      ]
+    },
+    {
+      "name": "04 Special APIs",
+      "item": [
+        {
+          "name": "Seat Availability (User)",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }], "url": "{{baseUrl}}/api/bookings/seats/{{movieId}}/7:30%20PM" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));", "pm.test('Response has seats array', () => pm.expect(pm.response.json().seats).to.be.an('array'));" ] } }]
+        },
+        {
+          "name": "Booking Stats (Admin)",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/api/bookings/stats" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));", "pm.test('Stats include revenue', () => pm.expect(pm.response.json()).to.have.property('totalConfirmedRevenue'));" ] } }]
+        },
+        {
+          "name": "Delete Movie (Admin)",
+          "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/api/movies/{{movieId}}" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status is 200', () => pm.response.to.have.status(200));" ] } }]
+        }
+      ]
+    }
+  ]
+}
